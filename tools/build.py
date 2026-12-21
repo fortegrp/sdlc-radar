@@ -17,7 +17,7 @@ ALIAS={'production shadow testing for agent rewrites':'shadow-testing'}
 def tx(n): return re.sub(r'\s+',' ',(n.get_text(' ') if hasattr(n,'get_text') else html.unescape(str(n))).replace('\xa0',' ')).replace(' .','.').replace(' ,',',').replace(' )',')').replace('( ','(').strip()
 STAGE={'production now':'production','experiment now':'experiment','watch closely':'watch'}
 snaps=[]
-for f in sorted(glob.glob(f'{D}/board/2*.json')):
+for f in sorted(glob.glob(f'{D}/board/20*.json')):
     try: s=json.load(open(f))
     except ValueError as e: sys.exit(f'{f}: not valid JSON: {e}')
     if s['date']!=os.path.basename(f)[:10]: errs.append(f"{f}: date inside is {s['date']}")
@@ -64,7 +64,7 @@ for e in json.load(open(f'{D}/archive.json')):
     if not os.path.exists(f'{D}/{k}'): errs.append(f'archive.json lists {k}, but the file is missing')
 OKTAG={'p','ul','ol','li','h2','h3','h4','b','strong','em','i','a','code','pre','blockquote','table','thead','tbody','tr','td','th','br','span','cite'}
 def clean(c,date,kind):
-    for t in c.find_all(['script','style','nav']): t.decompose()
+    for t in c.find_all(['script','style','nav','h1']): t.decompose()
     # LinkedIn drafts are email-only: never carried over
     for h in list(c.find_all('h2')):
         if h.parent is None: continue
@@ -99,16 +99,20 @@ def clean(c,date,kind):
             elif href.endswith('.pdf'): e['href']='weekend/'+href
     for e in list(c.find_all(True)):
         if e.name not in OKTAG: e.unwrap()
+    # the bold line after a signal's title line is its headline
+    for m in c.select('b.mv'):
+        n=m.parent.find_next_sibling()
+        if m.parent.name=='p' and n is not None and n.name=='p' and n.find('b') and tx(n.find('b'))==tx(n): n.name='h3'
     # drop masthead repeats and footers
     for p in list(c.find_all('p')):
         t=tx(p)
-        if re.fullmatch(r'(AI SDLC Radar|.*View the current SDLC Radar.*|(\w+day, )?\w+ \d+, 2026( · \d+ min read)?|Forte.s morning brief.*|AI SDLC Radar What changed in AI.*)',t): p.decompose()
+        if re.fullmatch(r'(AI SDLC Radar|.*View the current SDLC Radar.*|Forte.s morning brief.*|(\w+day, )?\w+ \d+, \d{4}( · \d+ min read)?|AI SDLC Radar What changed in AI.*)',t): p.decompose()
     out=''.join(str(x) for x in c.contents).strip()
     out=re.sub(r'\s*<a href="#radar"[^>]*>(<strong>)?View the current SDLC Radar(</strong>)?</a>\s*(·\s*<a[^>]*>Web edition</a>)?','',out)
     out=re.sub(r'<br/?>\s*(?=<cite)','',out); out=re.sub(r'<(p|h3|em)( [^>]*)?>\s*</\1>','',out)
     return re.sub(r'\n{2,}','\n',out)
 eds=[];bodies={};ev=[];cand={}
-for f in sorted(glob.glob(f'{D}/editions/2026-*.html'))+sorted(glob.glob(f'{D}/weekend/2026-*.html')):
+for f in sorted(glob.glob(f'{D}/editions/20*.html'))+sorted(glob.glob(f'{D}/weekend/20*.html')):
     wk='/weekend/' in f; d=os.path.basename(f)[:-5]; key=('w' if wk else '')+d
     s=BeautifulSoup(open(f).read(),'html.parser')
     c=s.select_one('.edition-content') or s.select_one('.edition-body') or s.select_one('article') or s.main
@@ -118,10 +122,11 @@ for f in sorted(glob.glob(f'{D}/editions/2026-*.html'))+sorted(glob.glob(f'{D}/w
     mr=re.search(r'(\d+) min read',tx(c)); touched=[]
     if not wk:
         # per-signal blocks (Nov 30 onward)
-        blocks={}
+        blocks={};mv={}
         for b in c.find_all('b'):
             i=title2id.get(tx(b).lower())
             if i and b.parent.name=='p' and b.find_next_sibling('b') and tx(b.find_next_sibling('b')) in('Strengthening','Weakening'):
+                mv[i]=tx(b.find_next_sibling('b'))
                 box=b.parent.parent; hp=b.parent.find_next_sibling('p'); q=None;src=None
                 for v in box.find_all('div'):
                     if 'font-style:italic' in (v.get('style') or ''):
@@ -139,7 +144,10 @@ for f in sorted(glob.glob(f'{D}/editions/2026-*.html'))+sorted(glob.glob(f'{D}/w
                     cand.setdefault(td[0],[]).append(dict(d=d,st=STAGE.get(td[1].lower()),sec=td[2].split(',')[-1].strip(' .'),on=i))
                     if not i: continue
                 if not i: errs.append(f'edition {d}: "{td[0]}" is not a board title'); continue
-                e=dict(d=d,id=i,dir='down' if td[2].startswith('Weak') else 'new' if td[2].startswith('New') else 'up',**{k:v for k,v in blocks.get(i,{}).items() if v})
+                # Friday rows can state only a board decision (Promoted, Moved back, Added, Dropped). That is not evidence.
+                way=next((w for w in('Weakening','Strengthening','New candidate') if w in td[2]),mv.get(i))
+                if not way: continue
+                e=dict(d=d,id=i,dir={'Weakening':'down','Strengthening':'up','New candidate':'new'}[way],**{k:v for k,v in blocks.get(i,{}).items() if v})
                 if 'Candidate for' in td[2]: e['c']=1
                 ev.append(e); touched.append(i)
     n=len(tx(c)); 

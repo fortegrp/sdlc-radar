@@ -16,7 +16,7 @@ This updates the latest edition, the archive, the evidence marks and the trend w
 Do this before writing the Friday edition, so its stages match the new board.
 
 1. Read every edition since the newest file in `content/board/`. If a Friday was missed, that covers the skipped week too.
-2. Decide on each signal: promote, move back, keep or drop. Also decide on each new candidate. "No moves" is a valid result.
+2. Decide on each signal: promote, move back, keep or drop. Also decide on each new candidate. "No moves" is a valid result: save the board file with the new date anyway, so the site shows the review happened.
 3. Copy the newest board file to `content/board/YYYY-MM-DD.json`, set `date` and `label`, and make the changes there. Never edit an older board file.
 
 ### Signals that lose ground
