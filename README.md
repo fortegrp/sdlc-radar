@@ -1,6 +1,6 @@
 # AI SDLC Radar
 
-Forte Group's view of AI-assisted software delivery and QA: a radar of signals, how each one has moved over time, and every daily edition.
+A view of AI-assisted software delivery and QA: a radar of signals, how each one has moved over time, and every daily edition.
 
 The site is static and served by GitHub Pages from `docs/` on `main`.
 
