@@ -7,6 +7,7 @@ Never edit anything in `docs/data/`, `docs/editions/` or `docs/weekend/` by hand
 1. Add `content/editions/YYYY-MM-DD.html`, using the newest edition in that folder as the model. Its "Radar summary" table is what feeds the Trends page, so each row must use the signal's exact board title, or be marked `New candidate, <sector>.`
 2. Add its entry at the top of `content/archive.json`: `date`, `type` (`daily`), `title` (the first signal's headline) and `summary` (one line).
 3. Never include the LinkedIn draft. It is email-only.
+   Leave out the company name and the subtitle line under the title too. Both are email-only.
 4. Build, check and commit (below).
 
 This updates the latest edition, the archive, the evidence marks and the trend words. It does not change any signal's stage.
