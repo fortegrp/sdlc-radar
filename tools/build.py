@@ -106,7 +106,7 @@ def clean(c,date,kind):
     # drop masthead repeats and footers
     for p in list(c.find_all('p')):
         t=tx(p)
-        if re.fullmatch(r'(AI SDLC Radar|.*View the current SDLC Radar.*|Forte.s morning brief.*|(\w+day, )?\w+ \d+, \d{4}( · \d+ min read)?|AI SDLC Radar What changed in AI.*)',t): p.decompose()
+        if re.fullmatch(r'(AI SDLC Radar|.*View the current SDLC Radar.*|.{0,20}morning brief on AI-assisted delivery and QA|(\w+day, )?\w+ \d+, \d{4}( · \d+ min read)?|AI SDLC Radar What changed in AI.*)',t): p.decompose()
     out=''.join(str(x) for x in c.contents).strip()
     out=re.sub(r'\s*<a href="#radar"[^>]*>(<strong>)?View the current SDLC Radar(</strong>)?</a>\s*(·\s*<a[^>]*>Web edition</a>)?','',out)
     out=re.sub(r'<br/?>\s*(?=<cite)','',out); out=re.sub(r'<(p|h3|em)( [^>]*)?>\s*</\1>','',out)
